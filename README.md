@@ -15,11 +15,11 @@ pip install <this-repo>/server/py        # builds fastmcp>=4,<5, pydantic, numpy
 dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin
 ```
 
-Works with any profile (`web`, `tui`, `headless`, ...).
+Works with any profile (`web`, `tui`, `headless`, ...). If you are upgrading from `v0.1.0`, which installed its own copy of `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2`, re-running `add` removes that stale copy — while it is present, `dsh` `0.2.2` and later disable this plugin's `mcp-kicad` row at startup (see [Troubleshooting](#troubleshooting)).
 
 ## Requirements
 
-- [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) 0.2.1-rc.x (`npm i -g @deepseek-ai/dsh`)
+- [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) `>= 0.2.1-rc.1 < 0.3.0-0` (`npm i -g @deepseek-ai/dsh`; tested on `0.2.3-alpha.3` — the `0.2.1-rc.x` line ships the same `dsh-mcp-client` this plugin was originally built against). The plugin uses the `@deepseek-ai/dsh-mcp-client` that ships with `dsh` and declares it as a peer dependency, so nothing else lands in the profile's `node_modules`.
 - Python **>= 3.11** with `kicad-studio-server` installed (see above); the executable must be on `PATH` or pointed at via `KICAD_STUDIO_CMD`
 - **KiCad 10** installed locally. Headless tools (build, DRC, renders, exports) run through `kicad-cli` only — no GUI needed.
 
@@ -60,7 +60,8 @@ dsh web
 
 ## Troubleshooting
 
-- **Tools missing in the live session** — see the bridge plugin's notes on dsh version gates; this plugin pins `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` to match dsh 0.2.1-rc.x.
+- **Tools missing in the live session, or `disabling profile plugin row "mcp-kicad"` at startup** — Releases up to `0.1.0` installed their own `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` into the profile; `dsh` `0.2.2` and later refuse that copy and disable the row (and any other `mcp-kicad` row in the profile). Re-run the `add` command to upgrade: `0.1.1+` resolves the client that ships with `dsh`. Note that `dsh --dump-config` only prints the static config tree and does not catch this disabling.
+- **Installed next to `kicad-mcp-dsh-plugin`** — Keep the two plugins in separate profiles. Both insert a row with id `mcp-kicad` and the server name `kicad`, so within one profile only the bundle listed later takes effect and the other is silently dropped.
 - **`kicad-studio-server` not found** — `pip install` it (Python >= 3.11), or set `KICAD_STUDIO_CMD` to the absolute executable path.
 - **"kicad-cli not found"** — set `ZCODE_KICAD_APP` (Windows: install root like `F:\kicad`) or `ZCODE_KICAD_CLI`.
 - **First build is slow** — the worker runs real placement/routing/DRC through `kicad-cli`; large boards take minutes.

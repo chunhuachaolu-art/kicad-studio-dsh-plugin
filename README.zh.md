@@ -15,11 +15,11 @@ pip install <本仓库>/server/py           # 会一并装入 fastmcp>=4,<5、py
 dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin
 ```
 
-任意 profile（`web`、`tui`、`headless`…）均可用。
+任意 profile（`web`、`tui`、`headless`…）均可用。从 `v0.1.0` 升级时（它把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile），重跑一遍 `add` 即可移除这份旧副本——旧副本还在时，dsh `0.2.2` 及以上会在启动时禁用本插件的 `mcp-kicad` 行（见[常见问题](#常见问题)）。
 
 ## 前提
 
-- [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) 0.2.1-rc.x（`npm i -g @deepseek-ai/dsh`）
+- [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh) `>= 0.2.1-rc.1 < 0.3.0-0`（`npm i -g @deepseek-ai/dsh`；已在 `0.2.3-alpha.3` 上实测——`0.2.1-rc.x` 自带的 `dsh-mcp-client` 与本插件最初构建所用的版本相同）。插件使用 dsh 自带的 `@deepseek-ai/dsh-mcp-client`，并以 peer 依赖声明，profile 的 `node_modules` 里不会再装别的东西。
 - Python **>= 3.11**，已装 `kicad-studio-server`；可执行文件在 `PATH` 上，或用 `KICAD_STUDIO_CMD` 指向它
 - 本机装有 **KiCad 10**。无头工具（建板、DRC、渲染、导出）只经 `kicad-cli` 运行，不需要 GUI。
 
@@ -60,7 +60,8 @@ dsh web
 
 ## 常见问题
 
-- **会话里工具缺失** — 见 bridge 插件关于 dsh 版本门槛的排查；本插件钉住 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 以匹配 dsh 0.2.1-rc.x。
+- **会话里工具缺失，或启动时出现 `disabling profile plugin row "mcp-kicad"`** — `0.1.0` 及更早的版本把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile；dsh `0.2.2` 及以上拒绝这份副本并禁用该行（profile 里若有别的 `mcp-kicad` 行也一并禁用）。重跑 `add` 升级到 `0.1.1+`，即改用 dsh 自带的 client。注意 `dsh --dump-config` 只打印静态配置树，查不出这种运行时禁用。
+- **与 `kicad-mcp-dsh-plugin` 装在同一个 profile** — 两个插件各用一个 profile。两者的 row id 都是 `mcp-kicad`、serverName 都是 `kicad`，同一个 profile 里只有列表靠后的那个 bundle 生效，另一个被静默丢弃。
 - **找不到 `kicad-studio-server`** — `pip install`（Python >= 3.11），或把 `KICAD_STUDIO_CMD` 设为可执行文件绝对路径。
 - **报 "kicad-cli not found"** — 设 `ZCODE_KICAD_APP`（Windows：安装根目录如 `F:\kicad`）或 `ZCODE_KICAD_CLI`。
 - **首次建板慢** — 工作器经 `kicad-cli` 跑真实的摆件/布线/DRC；大板需要数分钟。
