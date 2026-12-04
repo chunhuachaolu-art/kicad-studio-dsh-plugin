@@ -11,11 +11,20 @@ The MCP server is the Python worker of the ZCode official [kicad plugin](https:/
 pip install kicad-studio-server          # once published to PyPI, or:
 pip install <this-repo>/server/py        # builds fastmcp>=4,<5, pydantic, numpy in
 
-# 2. Plugin
-dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin
+# 2. Plugin: the tag pins the release documented here
+dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin#v0.1.2
 ```
 
-Works with any profile (`web`, `tui`, `headless`, ...). If you are upgrading from `v0.1.0`, which installed its own copy of `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2`, re-running `add` removes that stale copy — while it is present, `dsh` `0.2.2` and later disable this plugin's `mcp-kicad` row at startup (see [Troubleshooting](#troubleshooting)).
+Works with any profile (`web`, `tui`, `headless`, ...). To upgrade, add the newer release by its tag. If you installed with an untagged address instead, re-running it is not an upgrade: pnpm sees an unchanged spec, reports the lockfile up to date and keeps the locked commit, while the command still exits successfully — run `dsh plugin --profile web update kicad-studio-dsh-plugin` in that case.
+
+If you are upgrading from `v0.1.0`, which installed its own copy of `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2`, do not upgrade in place. That copy's version still satisfies the peer range of `0.1.1`, so pnpm keeps it bound as the peer (and `dsh plugin --profile web install --force` finds the lockfile up to date), and `dsh` `0.2.2` and later then disable this plugin's `mcp-kicad` row at startup. Remove the plugin from the profile first, then add the new release:
+
+```bash
+dsh plugin --profile web remove kicad-studio-dsh-plugin
+dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin#v0.1.2
+```
+
+After restarting `dsh`, the launch terminal must not print `disabling profile plugin row "mcp-kicad"` (see [Troubleshooting](#troubleshooting)).
 
 ## Requirements
 
@@ -32,6 +41,8 @@ Works with any profile (`web`, `tui`, `headless`, ...). If you are upgrading fro
 | `ZCODE_KICAD_CLI` | auto-detect | Explicit `kicad-cli` path override. |
 | `KICAD_STUDIO_WORKSPACE` | server cwd | Workspace root the server treats as the session workspace (`./kicad/` outputs land here). |
 | `KICAD_STUDIO_DATA` | `<workspace>/.kicad-plugin` | Per-workspace artifact store and KiCad private config. |
+
+Where the values may come from: `dsh` resolves every variable as *inherited environment* > `.env` in the directory you start `dsh` from > `.env` in the Harness home (`~/.dsh/.env`), and the first layer that sets a name wins. Its `.env` checks refuse only the names that decide how `dsh` itself boots (`PATH`, `NODE_OPTIONS`, `DSH_*`, proxies, …), so every variable above may also come from the launch directory's `.env` — including `KICAD_STUDIO_CMD`, `ZCODE_KICAD_APP` and `ZCODE_KICAD_CLI`, which decide **which programs run**. Treat that file as code: with this plugin enabled, start `dsh` only from directories you trust — a `.env` that travels with a cloned repository can otherwise choose the program that gets launched. An exported value always outranks any `.env`.
 
 Example (Windows, repo venv):
 
@@ -60,9 +71,10 @@ dsh web
 
 ## Troubleshooting
 
-- **Tools missing in the live session, or `disabling profile plugin row "mcp-kicad"` at startup** — Releases up to `0.1.0` installed their own `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` into the profile; `dsh` `0.2.2` and later refuse that copy and disable the row (and any other `mcp-kicad` row in the profile). Re-run the `add` command to upgrade: `0.1.1+` resolves the client that ships with `dsh`. Note that `dsh --dump-config` only prints the static config tree and does not catch this disabling.
+- **Tools missing in the live session, or `disabling profile plugin row "mcp-kicad"` at startup** — Releases up to `0.1.0` installed their own `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` into the profile; `dsh` `0.2.2` and later refuse that copy and disable the row (and any other `mcp-kicad` row in the profile). An in-place upgrade keeps the copy even though `add` reports success and updates the version: the old client still satisfies the peer range of `0.1.1+`, so pnpm binds it as the peer, and `install --force` finds the lockfile up to date. Remove the plugin from the profile, then add the new release (commands under [Install](#install)); `0.1.1+` then resolves the client that ships with `dsh`. Note that `dsh --dump-config` only prints the static config tree and does not catch this disabling.
 - **Installed next to `kicad-mcp-dsh-plugin`** — Keep the two plugins in separate profiles. Both insert a row with id `mcp-kicad` and the server name `kicad`, so within one profile only the bundle listed later takes effect and the other is silently dropped.
 - **`kicad-studio-server` not found** — `pip install` it (Python >= 3.11), or set `KICAD_STUDIO_CMD` to the absolute executable path.
+- **A server you never configured starts, or `KICAD_STUDIO_CMD` seems to be ignored** — Check for a `.env` in the directory `dsh` was started from and in `~/.dsh/.env`: a value there is used whenever the variable is not exported, and an exported value always wins. See [Configuration](#configuration-environment-variables).
 - **"kicad-cli not found"** — set `ZCODE_KICAD_APP` (Windows: install root like `F:\kicad`) or `ZCODE_KICAD_CLI`.
 - **First build is slow** — the worker runs real placement/routing/DRC through `kicad-cli`; large boards take minutes.
 

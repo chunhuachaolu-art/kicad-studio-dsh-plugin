@@ -11,11 +11,20 @@ MCP 服务器本体是 ZCode 官方 [kicad 插件](https://github.com/fxp) v0.6.
 pip install kicad-studio-server          # 发布到 PyPI 后；或本地：
 pip install <本仓库>/server/py           # 会一并装入 fastmcp>=4,<5、pydantic、numpy
 
-# 2. 插件
-dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin
+# 2. 插件：标签钉住的就是本文档对应的版本
+dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin#v0.1.2
 ```
 
-任意 profile（`web`、`tui`、`headless`…）均可用。从 `v0.1.0` 升级时（它把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile），重跑一遍 `add` 即可移除这份旧副本——旧副本还在时，dsh `0.2.2` 及以上会在启动时禁用本插件的 `mcp-kicad` 行（见[常见问题](#常见问题)）。
+任意 profile（`web`、`tui`、`headless`…）均可用。升级时按标签添加新版本。如果当初用的是无标签地址，重跑它不算升级：pnpm 发现规格没变，报告锁文件已是最新，继续沿用旧的锁定提交，而命令照样成功返回——这种情况改用 `dsh plugin --profile web update kicad-studio-dsh-plugin`。
+
+从 `v0.1.0` 升级时（它把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile），不要原地升级。这份旧副本的版本仍满足 `0.1.1` 的 peer 范围，pnpm 会把它继续绑成 peer（`dsh plugin --profile web install --force` 也会报告锁文件已是最新），dsh `0.2.2` 及以上随后在启动时禁用本插件的 `mcp-kicad` 行。先从 profile 移除插件，再添加新版本：
+
+```bash
+dsh plugin --profile web remove kicad-studio-dsh-plugin
+dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin#v0.1.2
+```
+
+重启 `dsh` 后，启动终端不应再出现 `disabling profile plugin row "mcp-kicad"`（见[常见问题](#常见问题)）。
 
 ## 前提
 
@@ -32,6 +41,8 @@ dsh plugin --profile web add github:chunhuachaolu-art/kicad-studio-dsh-plugin
 | `ZCODE_KICAD_CLI` | 自动探测 | 显式覆盖 `kicad-cli` 路径。 |
 | `KICAD_STUDIO_WORKSPACE` | 服务器 cwd | 服务器认定的会话工作区根（`./kicad/` 产物落在这里）。 |
 | `KICAD_STUDIO_DATA` | `<workspace>/.kicad-plugin` | 按工作区隔离的产物库与 KiCad 私有配置。 |
+
+取值来源：dsh 按「继承环境 > 启动 dsh 的目录下的 `.env` > Harness home 的 `.env`（`~/.dsh/.env`）」的顺序解析每个变量，第一个设置了该名字的那层生效。dsh 对 `.env` 的检查只拒收决定它自身如何启动的名字（`PATH`、`NODE_OPTIONS`、`DSH_*`、代理等），所以上表所有变量都可以来自启动目录的 `.env`——包括决定**运行哪个程序**的 `KICAD_STUDIO_CMD`、`ZCODE_KICAD_APP`、`ZCODE_KICAD_CLI`。把这个文件当代码看：启用本插件时，只从你信任的目录启动 dsh——随仓库克隆下来的 `.env` 否则可以决定被拉起的是哪个程序。export 过的值总是优先于任何 `.env`。
 
 示例（Windows，仓库 venv）：
 
@@ -60,9 +71,10 @@ dsh web
 
 ## 常见问题
 
-- **会话里工具缺失，或启动时出现 `disabling profile plugin row "mcp-kicad"`** — `0.1.0` 及更早的版本把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile；dsh `0.2.2` 及以上拒绝这份副本并禁用该行（profile 里若有别的 `mcp-kicad` 行也一并禁用）。重跑 `add` 升级到 `0.1.1+`，即改用 dsh 自带的 client。注意 `dsh --dump-config` 只打印静态配置树，查不出这种运行时禁用。
+- **会话里工具缺失，或启动时出现 `disabling profile plugin row "mcp-kicad"`** — `0.1.0` 及更早的版本把 `@deepseek-ai/dsh-mcp-client@0.2.1-rc.2` 装进了 profile；dsh `0.2.2` 及以上拒绝这份副本并禁用该行（profile 里若有别的 `mcp-kicad` 行也一并禁用）。原地升级会保留这份副本，哪怕 `add` 返回成功、版本号也更新了：旧客户端仍满足 `0.1.1+` 的 peer 范围，pnpm 会把它继续绑成 peer，`install --force` 也会报告锁文件已是最新。先移除插件，再添加新版本（命令见[安装](#安装)）；`0.1.1+` 随即改用 dsh 自带的 client。注意 `dsh --dump-config` 只打印静态配置树，查不出这种运行时禁用。
 - **与 `kicad-mcp-dsh-plugin` 装在同一个 profile** — 两个插件各用一个 profile。两者的 row id 都是 `mcp-kicad`、serverName 都是 `kicad`，同一个 profile 里只有列表靠后的那个 bundle 生效，另一个被静默丢弃。
 - **找不到 `kicad-studio-server`** — `pip install`（Python >= 3.11），或把 `KICAD_STUDIO_CMD` 设为可执行文件绝对路径。
+- **启动了没配置过的服务器，或 `KICAD_STUDIO_CMD` 像是没生效** — 查一下启动 dsh 的目录以及 `~/.dsh/.env` 里有没有 `.env`：变量没有 export 时会用那里的值，export 过的值总是优先。见[配置](#配置环境变量)。
 - **报 "kicad-cli not found"** — 设 `ZCODE_KICAD_APP`（Windows：安装根目录如 `F:\kicad`）或 `ZCODE_KICAD_CLI`。
 - **首次建板慢** — 工作器经 `kicad-cli` 跑真实的摆件/布线/DRC；大板需要数分钟。
 
