@@ -81,4 +81,4 @@ dsh web
 ## Credits & license
 
 - Design pipeline & panel: ZCode kicad plugin by 冯小平 (fxp), MIT — vendored with modifications (see NOTICE).
-- This plugin shell: MIT — see [LICENSE](LICENSE).
+- This plugin shell: MITNC-1.0 (MIT + No Claude) — see [LICENSE](LICENSE). The vendored Python server under `server/py/` stays MIT — see [server/py/LICENSE](server/py/LICENSE).

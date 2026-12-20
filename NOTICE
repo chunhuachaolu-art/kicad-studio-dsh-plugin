@@ -2,7 +2,9 @@ NOTICE — third-party components
 ================================
 
 kicad-studio-dsh-plugin (this repository)
-  Copyright (c) 2026 chunhuachaolu-art — MIT License.
+  Copyright (c) 2026 chunhuachaolu-art — MIT + NO CLAUDE License (MITNC-1.0),
+  see LICENSE. Covers the plugin shell: package.json, cordis.patch.yml,
+  scripts/ and the READMEs. It does not apply to server/py/ (see below).
 
 Vendored Python MCP server (server/py/src/kicad_studio/**, including the kicad/
 worker package and panel.html)
@@ -11,6 +13,8 @@ worker package and panel.html)
   Local modifications: Windows kicad-cli / bundled-Python / library-path
   resolution in kicad/paths.py, relative imports and package restructure,
   panel.html served from the package directory.
+  The whole server/py/ tree stays under the MIT License; the full text is
+  kept in server/py/LICENSE.
 
 KiCad
   Not distributed with this plugin. Used through your local KiCad 10 install

@@ -81,4 +81,4 @@ dsh web
 ## 致谢与许可
 
 - 设计管线与面板：ZCode kicad 插件，作者 冯小平（fxp），MIT — vendored 并有修改（见 NOTICE）。
-- 本插件壳：MIT — 见 [LICENSE](LICENSE)。
+- 本插件壳：MITNC-1.0（MIT + No Claude）— 见 [LICENSE](LICENSE)。`server/py/` 下的 vendored Python 服务器仍为 MIT，见 [server/py/LICENSE](server/py/LICENSE)。
